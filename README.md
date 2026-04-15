@@ -1,50 +1,161 @@
-# Welcome to your Expo app 👋
+# Lovyn
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Lovyn is a privacy-first Android MVP for lavender marriages and intentional partnerships.
 
-## Get started
+This build uses Expo Router on the client and Firebase for auth, Firestore, Storage, Cloud Functions, and security rules. It ships the core flow:
 
-1. Install dependencies
+- email/password auth
+- onboarding questionnaire
+- editable profile with prompts
+- photo upload to protected Storage
+- blurred-by-default discovery cards
+- prompt likes and comments
+- mutual-interest matching
+- real-time chat per match
+- reveal request and approval flow
 
-   ```bash
-   npm install
-   ```
+## Stack
 
-2. Start the app
+- Expo + React Native + TypeScript
+- Expo Router
+- Firebase Auth, Firestore, Storage, Cloud Functions
+- Zustand
+- React Hook Form + Zod
+- Jest + React Native Testing Library
 
-   ```bash
-   npx expo start
-   ```
+## Project structure
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```txt
+app/                Expo Router routes
+src/                app code, services, hooks, components, feature screens
+functions/          Firebase Cloud Functions (match, reveal, blur, chat metadata)
+__tests__/          unit and component tests
+firestore.rules     Firestore security rules
+storage.rules       Storage security rules
+firebase.json       Firebase + emulator config
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Setup
 
-## Learn more
+1. Install client dependencies:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm install
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+2. Install functions dependencies:
 
-## Join the community
+```bash
+npm run functions:install
+```
 
-Join our community of developers creating universal apps.
+3. Copy `.env.example` to `.env` and fill in your Firebase project values:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+EXPO_PUBLIC_FIREBASE_API_KEY=
+EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=
+EXPO_PUBLIC_FIREBASE_PROJECT_ID=
+EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=
+EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+EXPO_PUBLIC_FIREBASE_APP_ID=
+EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=10.0.2.2
+EXPO_PUBLIC_USE_FIREBASE_EMULATORS=false
+```
+
+## Firebase setup
+
+1. Create a Firebase project.
+2. Enable Email/Password in Authentication.
+3. Create a Firestore database.
+4. Create a default Storage bucket.
+5. Deploy rules and indexes:
+
+```bash
+firebase deploy --only firestore:rules,firestore:indexes,storage
+```
+
+6. Build and deploy functions:
+
+```bash
+npm run functions:build
+firebase deploy --only functions
+```
+
+## Run locally
+
+Start the app:
+
+```bash
+npm start
+```
+
+Open on Android:
+
+```bash
+npm run android
+```
+
+Run local verification:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+```
+
+## Emulator flow
+
+Set `EXPO_PUBLIC_USE_FIREBASE_EMULATORS=true` in `.env`, then start emulators:
+
+```bash
+firebase emulators:start
+```
+
+For Android emulators the default host is already set to `10.0.2.2`.
+
+## Two-account demo guidance
+
+Use two separate devices, two Android emulators, or one emulator plus Expo Go on a physical Android device.
+
+1. Create account A with email/password.
+2. Complete onboarding.
+3. Open Edit Profile, answer at least two prompts, upload one photo, save.
+4. Repeat for account B.
+5. From A, open Discover and send interest to B.
+6. From B, open Discover and send interest to A.
+7. Confirm both accounts now see the match in Matches.
+8. Open the chat thread and send a message from A.
+9. Confirm B receives it in real time.
+10. From A, request photo reveal in the chat thread.
+11. From B, approve the reveal request.
+12. Confirm A now sees B's original photos in the same thread.
+
+## Manual QA checklist
+
+- Sign up, log in, and log out work.
+- Session restores after app restart.
+- Onboarding answers persist.
+- Profile edits persist.
+- Discovery only shows other visible, complete profiles with blurred photos.
+- Mutual `interest` creates exactly one match.
+- Match chat opens immediately and updates in real time.
+- Reveal requests can be approved or declined.
+
+## Test coverage included
+
+- initials generation
+- match id generation
+- profile completion utility
+- validation schemas
+- sign-up form validation
+- onboarding form submission
+- profile card rendering
+- chat composer behavior
+
+## Known limitations
+
+- Push notifications are not implemented.
+- Blur generation depends on the Cloud Function or local Storage trigger path, so discovery photos stay empty until that processing finishes.
+- Original photo access is granted through a callable function that returns a short-lived signed URL after reveal approval.
+- There is no seed script yet; demo setup is documented through the two-account flow above.
+- The functions package targets Node 20 for Firebase deployment.
